@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة تذاكر الصيانة | قسم الأنظمة الأمنية وكاميرات المراقبة</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Print Styles for Receipt */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printReceiptArea, #printReceiptArea * {
+                visibility: visible;
+            }
+            #printReceiptArea {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                padding: 20px !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo & Title -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-md shadow-blue-500/30">
+                        <i class="fa-solid fa-video text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-base sm:text-lg leading-tight">مستر تكنولوجي - قسم الصيانة</h1>
+                        <p class="text-[11px] text-slate-400">نظام إدارة تذاكر صيانة كاميرات المراقبة</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs & Action Button -->
+                <div class="flex items-center gap-2 sm:gap-4">
+                    <nav class="hidden md:flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
+                        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all bg-blue-600 text-white">
+                            <i class="fa-solid fa-chart-pie ml-1.5"></i> لوحة التحكم
+                        </button>
+                        <button onclick="switchTab('tickets')" id="nav-tickets" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700">
+                            <i class="fa-solid fa-ticket ml-1.5"></i> تذاكر الصيانة
+                        </button>
+                    </nav>
+
+                    <button onclick="openNewTicketModal()" class="bg-blue-600 hover:bg-blue-500 text-white px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold shadow-md shadow-blue-600/20 transition-all flex items-center gap-2 active:scale-95">
+                        <i class="fa-solid fa-plus"></i>
+                        <span class="hidden sm:inline">تذكرة جديدة</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Navigation Tabs -->
+        <div class="md:hidden border-t border-slate-800 px-4 py-2 flex gap-2">
+            <button onclick="switchTab('dashboard')" id="mob-nav-dashboard" class="flex-1 py-1.5 rounded-lg text-sm font-medium bg-blue-600 text-white text-center">
+                <i class="fa-solid fa-chart-pie ml-1"></i> لوحة التحكم
+            </button>
+            <button onclick="switchTab('tickets')" id="mob-nav-tickets" class="flex-1 py-1.5 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 text-center">
+                <i class="fa-solid fa-ticket ml-1"></i> التذاكر
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 no-print">
+
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="space-y-6">
+            <!-- Welcome Banner -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">ملخص قسم الصيانة اليوم</h2>
+                    <p class="text-sm text-slate-500 mt-0.5">متابعة حالة أجهزة المراقبة (DVR / NVR / IP & HD Cameras)</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                    <i class="fa-regular fa-clock text-blue-600"></i>
+                    <span id="currentDateDisplay"></span>
+                </div>
+            </div>
+
+            <!-- Stats Cards Grid -->
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                <!-- Total -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:border-blue-300 transition-colors cursor-pointer" onclick="filterFromDashboard('الكل')">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500">إجمالي التذاكر</span>
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3" id="stat-total">0</p>
+                </div>
+                <!-- New -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:border-sky-300 transition-colors cursor-pointer" onclick="filterFromDashboard('جديد')">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-sky-600">تذاكر جديدة</span>
+                        <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                            <i class="fa-solid fa-inbox"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-sky-700 mt-3" id="stat-new">0</p>
+                </div>
+                <!-- In Repair -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:border-amber-300 transition-colors cursor-pointer" onclick="filterFromDashboard('قيد الإصلاح')">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-amber-600">قيد الفحص/الإصلاح</span>
+                        <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <i class="fa-solid fa-screwdriver-wrench"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-amber-700 mt-3" id="stat-repair">0</p>
+                </div>
+                <!-- Ready -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:border-emerald-300 transition-colors cursor-pointer" onclick="filterFromDashboard('جاهز للتسليم')">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-emerald-600">جاهزة للتسليم</span>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i class="fa-solid fa-box-open"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-3" id="stat-ready">0</p>
+                </div>
+                <!-- Delivered -->
+                <div class="col-span-2 lg:col-span-1 bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:border-indigo-300 transition-colors cursor-pointer" onclick="filterFromDashboard('تم التسليم')">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-indigo-600">المكتملة (المسلمة)</span>
+                        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                    </div>
+                    <p class="text-2xl sm:text-3xl font-extrabold text-indigo-700 mt-3" id="stat-delivered">0</p>
+                </div>
+            </div>
+
+            <!-- Analytics & Recent Tickets -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Common Faults Progress Bars -->
+                <div class="lg:col-span-1 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-bar text-blue-600"></i>
+                            أنواع الأعطال الشائعة
+                        </h3>
+                    </div>
+                    <div id="faultsChartContainer" class="space-y-4 flex-1">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Recent Tickets Table -->
+                <div class="lg:col-span-2 bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-blue-600"></i>
+                            أحدث تذاكر الصيانة
+                        </h3>
+                        <button onclick="switchTab('tickets')" class="text-xs font-semibold text-blue-600 hover:text-blue-700">
+                            عرض الكل <i class="fa-solid fa-arrow-left mr-1"></i>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-right">
+                            <thead>
+                                <tr class="text-slate-500 border-b border-slate-100 text-xs">
+                                    <th class="pb-3 font-semibold">رقم التذكرة</th>
+                                    <th class="pb-3 font-semibold">العميل</th>
+                                    <th class="pb-3 font-semibold">الجهاز</th>
+                                    <th class="pb-3 font-semibold">الحالة</th>
+                                    <th class="pb-3 font-semibold">إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentTicketsTableBody" class="divide-y divide-slate-100">
+                                <!-- Rendered dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: TICKETS LIST -->
+        <section id="view-tickets" class="hidden space-y-5">
+            <!-- Filters & Search Bar -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
+                <div class="flex flex-col md:flex-row gap-3">
+                    <!-- Search Input -->
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="searchInput" oninput="renderTicketsList()" placeholder="ابحث برقم التذكرة، اسم العميل، الهاتف، الموديل أو السيريال..." class="w-full pr-10 pl-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all">
+                    </div>
+
+                    <!-- Status Filter -->
+                    <div class="flex gap-2">
+                        <select id="statusFilter" onchange="renderTicketsList()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="الكل">كل الحالات</option>
+                            <option value="جديد">جديد</option>
+                            <option value="قيد الإصلاح">قيد الإصلاح</option>
+                            <option value="بانتظار قطع غيار">بانتظار قطع غيار</option>
+                            <option value="جاهز للتسليم">جاهز للتسليم</option>
+                            <option value="تم التسليم">تم التسليم</option>
+                        </select>
+
+                        <!-- Priority Filter -->
+                        <select id="priorityFilter" onchange="renderTicketsList()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="الكل">كل الأولويات</option>
+                            <option value="عادي">عادي</option>
+                            <option value="عاجل">عاجل</option>
+                            <option value="طارئ">طارئ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-3">
+                    <span>عرض <strong id="filteredCount" class="text-slate-800">0</strong> تذكرة صيانة</span>
+                    <button onclick="resetFilters()" class="text-blue-600 hover:underline font-medium">إعادة ضبط الفلاتر</button>
+                </div>
+            </div>
+
+            <!-- Tickets Grid/Table Container -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-right">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3.5 font-bold">رقم التذكرة</th>
+                                <th class="px-4 py-3.5 font-bold">العميل / الهاتف</th>
+                                <th class="px-4 py-3.5 font-bold">الجهاز / الماركة</th>
+                                <th class="px-4 py-3.5 font-bold">تصنيف العطل</th>
+                                <th class="px-4 py-3.5 font-bold">الأولوية</th>
+                                <th class="px-4 py-3.5 font-bold">الحالة</th>
+                                <th class="px-4 py-3.5 font-bold">التكلفة</th>
+                                <th class="px-4 py-3.5 font-bold text-center">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ticketsTableBody" class="divide-y divide-slate-100">
+                            <!-- Rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Empty State -->
+                <div id="emptyTicketsState" class="hidden py-16 text-center">
+                    <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400">
+                        <i class="fa-solid fa-folder-open text-2xl"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-700">لا توجد تذاكر مطابقة</h4>
+                    <p class="text-xs text-slate-500 mt-1">جرب تغيير معايير البحث أو إضافة تذكرة جديدة.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL 1: ADD NEW TICKET -->
+    <div id="newTicketModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl my-8 overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+                        <i class="fa-solid fa-plus text-sm"></i>
+                    </div>
+                    <h3 class="font-bold text-lg">إضافة تذكرة صيانة جديدة</h3>
+                </div>
+                <button onclick="closeModal('newTicketModal')" class="text-slate-400 hover:text-white transition-colors">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <form id="newTicketForm" onsubmit="handleCreateTicket(event)" class="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+                <!-- Customer Info -->
+                <div>
+                    <h4 class="text-sm font-bold text-blue-700 mb-3 flex items-center gap-2 border-b border-slate-100 pb-1.5">
+                        <i class="fa-solid fa-user"></i> بيانات العميل
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">اسم العميل *</label>
+                            <input type="text" id="custName" required placeholder="مثال: أحمد محمود" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">رقم الهاتف *</label>
+                            <input type="tel" id="custPhone" required placeholder="01xxxxxxxxx" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">العنوان / المنطقة</label>
+                            <input type="text" id="custAddress" placeholder="مثال: مدينة نصر، القاهرة" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Device Info -->
+                <div>
+                    <h4 class="text-sm font-bold text-blue-700 mb-3 flex items-center gap-2 border-b border-slate-100 pb-1.5">
+                        <i class="fa-solid fa-camera"></i> بيانات الجهاز
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">نوع الجهاز *</label>
+                            <select id="devType" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="كاميرا IP">كاميرا IP</option>
+                                <option value="كاميرا Analog/HD">كاميرا Analog/HD</option>
+                                <option value="جهاز تسجيل DVR">جهاز تسجيل DVR</option>
+                                <option value="جهاز تسجيل NVR">جهاز تسجيل NVR</option>
+                                <option value="هارديسك">هارديسك</option>
+                                <option value="باور سبلاي">باور سبلاي</option>
+                                <option value="أخرى">أخرى</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">الماركة *</label>
+                            <select id="devBrand" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="Hikvision">Hikvision</option>
+                                <option value="Dahua">Dahua</option>
+                                <option value="Uniview">Uniview</option>
+                                <option value="Ezviz">Ezviz</option>
+                                <option value="Tiandy">Tiandy</option>
+                                <option value="أخرى">أخرى</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">الموديل *</label>
+                            <input type="text" id="devModel" required placeholder="مثال: DS-2CD1023G0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">الرقم التسلسلي (S/N)</label>
+                            <input type="text" id="devSerial" placeholder="اختياري" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fault & Warranty Details -->
+                <div>
+                    <h4 class="text-sm font-bold text-blue-700 mb-3 flex items-center gap-2 border-b border-slate-100 pb-1.5">
+                        <i class="fa-solid fa-triangle-exclamation"></i> تفاصيل العطل والاستلام
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">تصنيف العطل *</label>
+                            <select id="faultCategory" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="كاميرات لا تعمل">كاميرات لا تعمل</option>
+                                <option value="مشاكل DVR/NVR">مشاكل DVR/NVR</option>
+                                <option value="أعطال هارديسك">أعطال هارديسك</option>
+                                <option value="انقطاع كابلات/باور">انقطاع كابلات/باور</option>
+                                <option value="برمجة وشبكة">برمجة وشبكة</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">حالة الضمان *</label>
+                            <select id="warrantyStatus" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="خارج الضمان">خارج الضمان</option>
+                                <option value="داخل الضمان">داخل الضمان</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">الأولوية *</label>
+                            <select id="ticketPriority" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="عادي">عادي</option>
+                                <option value="عاجل">عاجل</option>
+                                <option value="طارئ">طارئ</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">التكلفة التقديرية (ج.م)</label>
+                            <input type="number" id="estimatedCost" min="0" value="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">وصف العطل بالتفصيل *</label>
+                            <textarea id="faultDesc" required rows="3" placeholder="اكتب وصف المشكلة كما ذكرها العميل..." class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                        </div>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">الفني المسؤول</label>
+                                <select id="assignedTech" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="م. كريم السيد">م. كريم السيد</option>
+                                    <option value="م. محمد حسن">م. محمد حسن</option>
+                                    <option value="م. يوسف علي">م. يوسف علي</option>
+                                    <option value="غير محدد">غير محدد</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">ملحوظات الاستلام / المرفقات</label>
+                                <input type="text" id="receiptNotes" placeholder="مثال: مرفق أدابتر 12V وكابل باور" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('newTicketModal')" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">إلغاء</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-600/20 transition-all">
+                        <i class="fa-solid fa-save ml-1.5"></i> حفظ التذكرة
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: TICKET DETAILS & EDIT -->
+    <div id="ticketDetailsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl my-8 overflow-hidden">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span id="detailTicketId" class="bg-blue-600 px-3 py-1 rounded-lg font-mono font-bold text-sm">#TKT-1001</span>
+                    <h3 class="font-bold text-lg">تفاصيل تذكرة الصيانة</h3>
+                </div>
+                <button onclick="closeModal('ticketDetailsModal')" class="text-slate-400 hover:text-white transition-colors">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-6 max-h-[80vh] overflow-y-auto" id="ticketDetailsContent">
+                <!-- Workflow Status Bar -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <label class="block text-xs font-bold text-slate-600 mb-2">تحديث حالة سير العمل:</label>
+                    <div class="flex flex-wrap gap-2" id="statusWorkflowButtons">
+                        <!-- Buttons injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Info Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-50/70 p-4 rounded-xl border border-slate-100 space-y-2">
+                        <h4 class="text-xs font-bold text-blue-700 uppercase">بيانات العميل</h4>
+                        <p class="text-sm font-bold text-slate-900" id="detCustName"></p>
+                        <p class="text-xs text-slate-600 flex items-center gap-2"><i class="fa-solid fa-phone text-slate-400"></i> <span id="detCustPhone" dir="ltr"></span></p>
+                        <p class="text-xs text-slate-600 flex items-center gap-2"><i class="fa-solid fa-location-dot text-slate-400"></i> <span id="detCustAddress"></span></p>
+                    </div>
+                    <div class="bg-slate-50/70 p-4 rounded-xl border border-slate-100 space-y-2">
+                        <h4 class="text-xs font-bold text-blue-700 uppercase">بيانات الجهاز والضمان</h4>
+                        <p class="text-sm font-bold text-slate-900"><span id="detDevType"></span> - <span id="detDevBrand"></span></p>
+                        <p class="text-xs text-slate-600">الموديل: <strong id="detDevModel" class="text-slate-800"></strong> | السيريال: <span id="detDevSerial" class="font-mono"></span></p>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span id="detWarrantyBadge" class="px-2 py-0.5 rounded text-[11px] font-bold"></span>
+                            <span id="detPriorityBadge" class="px-2 py-0.5 rounded text-[11px] font-bold"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Fault Description -->
+                <div class="bg-amber-50/60 p-4 rounded-xl border border-amber-100">
+                    <div class="flex items-center justify-between mb-1">
+                        <h4 class="text-xs font-bold text-amber-800">وصف العطل وتصنيفه (<span id="detFaultCategory"></span>)</h4>
+                        <span class="text-xs text-slate-500" id="detCreatedAt"></span>
+                    </div>
+                    <p class="text-sm text-slate-800" id="detFaultDesc"></p>
+                    <p class="text-xs text-slate-600 mt-2 pt-2 border-t border-amber-200/50"><strong>ملحوظات الاستلام:</strong> <span id="detReceiptNotes"></span></p>
+                </div>
+
+                <!-- Technical Report & Final Cost Form -->
+                <div class="border-t border-slate-200 pt-5 space-y-4">
+                    <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-check text-blue-600"></i> التقرير الفني وتحديث التكلفة
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">الفني المسؤول</label>
+                            <select id="detTechSelect" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="م. كريم السيد">م. كريم السيد</option>
+                                <option value="م. محمد حسن">م. محمد حسن</option>
+                                <option value="م. يوسف علي">م. يوسف علي</option>
+                                <option value="غير محدد">غير محدد</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">التكلفة النهائية (ج.م)</label>
+                            <input type="number" id="detFinalCost" min="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-bold text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">قطع الغيار المستخدمة</label>
+                        <input type="text" id="detSpareParts" placeholder="مثال: مكثفات باور، سوكت BNC، هارد 2TB..." class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">تقرير الفحص الفني / ما تم عمله</label>
+                        <textarea id="detTechReport" rows="3" placeholder="اكتب نتائج الفحص والإصلاح..." class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                    </div>
+                </div>
+
+                <!-- Actions Footer -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200">
+                    <button type="button" onclick="printTicketReceipt()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-print text-blue-600"></i> طباعة إيصال الاستلام
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="deleteCurrentTicket()" class="px-3.5 py-2.5 rounded-xl text-sm font-semibold text-red-600 bg-red-50 hover:bg-red-100 transition-colors" title="حذف التذكرة">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                        <button type="button" onclick="saveTicketDetails()" class="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-600/20 transition-all">
+                            <i class="fa-solid fa-floppy-disk ml-1.5"></i> حفظ التغييرات
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HIDDEN PRINT RECEIPT TEMPLATE -->
+    <div id="printReceiptArea" class="hidden bg-white text-slate-900 p-8 max-w-2xl mx-auto border border-slate-300">
+        <div class="flex items-center justify-between border-b-2 border-slate-800 pb-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold text-slate-900">مستر تكنولوجي للأنظمة الأمنية</h1>
+                <p class="text-sm text-slate-600">قسم صيانة كاميرات المراقبة وأجهزة التسجيل (CCTV)</p>
+                <p class="text-xs text-slate-500 mt-1">هاتف: 0100-000-0000 | العنوان: القاهرة، مصر</p>
+            </div>
+            <div class="text-left">
+                <div class="inline-block border-2 border-slate-900 px-3 py-1 font-mono font-bold text-lg" id="prtTicketId">#TKT-1001</div>
+                <p class="text-xs text-slate-500 mt-1">تاريخ الاستلام: <span id="prtDate"></span></p>
+            </div>
+        </div>
+
+        <h2 class="text-center font-bold text-lg bg-slate-100 py-1.5 rounded mb-5 border border-slate-200">إيصال استلام جهاز للصيانة</h2>
+
+        <div class="grid grid-cols-2 gap-6 mb-6 text-sm">
+            <div class="space-y-1.5">
+                <h3 class="font-bold text-slate-800 border-b border-slate-200 pb-1">بيانات العميل</h3>
+                <p><strong>الاسم:</strong> <span id="prtCustName"></span></p>
+                <p><strong>الهاتف:</strong> <span id="prtCustPhone" dir="ltr"></span></p>
+                <p><strong>العنوان:</strong> <span id="prtCustAddress"></span></p>
+            </div>
+            <div class="space-y-1.5">
+                <h3 class="font-bold text-slate-800 border-b border-slate-200 pb-1">بيانات الجهاز</h3>
+                <p><strong>النوع والماركة:</strong> <span id="prtDevice"></span></p>
+                <p><strong>الموديل:</strong> <span id="prtModel"></span></p>
+                <p><strong>الرقم التسلسلي:</strong> <span id="prtSerial" class="font-mono"></span></p>
+                <p><strong>الضمان:</strong> <span id="prtWarranty"></span></p>
+            </div>
+        </div>
+
+        <div class="mb-6 text-sm space-y-2 border border-slate-200 rounded p-4">
+            <p><strong>تصنيف ووصف العطل:</strong> <span id="prtFault"></span></p>
+            <p><strong>المرفقات وملحوظات الاستلام:</strong> <span id="prtNotes"></span></p>
+            <p><strong>التكلفة التقديرية / النهائية:</strong> <span id="prtCost" class="font-bold"></span> ج.م</p>
+        </div>
+
+        <div class="text-xs text-slate-600 bg-slate-50 p-3 rounded border border-slate-200 mb-8 space-y-1">
+            <p class="font-bold text-slate-800">شروط وأحكام الصيانة:</p>
+            <p>1. لا يسلم الجهاز إلا بموجب هذا الإيصال أو إثبات الهوية لصاحب التذكرة.</p>
+            <p>2. المركز غير مسؤول عن فقدان البيانات المسجلة على الهارديسك أثناء الفحص أو الإصلاح.</p>
+            <p>3. المركز غير مسؤول عن الأجهزة التي لم يتم استلامها بعد مرور 60 يوماً من تاريخ الإبلاغ بجاهزيتها.</p>
+        </div>
+
+        <div class="flex justify-between items-center pt-8 text-sm">
+            <div class="text-center">
+                <p class="font-bold mb-6">توقيع المستلم (قسم الصيانة)</p>
+                <div class="w-40 border-t border-slate-400"></div>
+            </div>
+            <div class="text-center">
+                <p class="font-bold mb-6">توقيع العميل</p>
+                <div class="w-40 border-t border-slate-400"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-sm font-medium z-50 transform translate-y-20 opacity-0 transition-all duration-300 no-print">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMsg">تمت العملية بنجاح</span>
+    </div>
+
+    <script>
+        // --- Constants & Storage Key ---
+        const STORAGE_KEY = 'cctv_maintenance_tickets_v1';
+        const WORKFLOW_STATUSES = ['جديد', 'قيد الإصلاح', 'بانتظار قطع غيار', 'جاهز للتسليم', 'تم التسليم'];
+
+        // --- Realistic Seed Data ---
+        const INITIAL_TICKETS = [
+            {
+                id: 'TKT-1001',
+                createdAt: '2026-12-23',
+                customerName: 'شركة النور للتجارة',
+                customerPhone: '01012345678',
+                customerAddress: 'مدينة نصر - شارع عباس العقاد',
+                deviceType: 'جهاز تسجيل NVR',
+                deviceBrand: 'Hikvision',
+                deviceModel: 'DS-7616NI-K2',
+                deviceSerial: 'HK8849201944',
+                warrantyStatus: 'داخل الضمان',
+                faultCategory: 'مشاكل DVR/NVR',
+                faultDesc: 'الجهاز يعمل ريستارت متكرر كل 10 دقائق ولا يقرأ القنوات بشكل مستقر.',
+                receiptNotes: 'بدون أدابتر أو هارديسك (تم فكه لدى العميل)',
+                technician: 'م. كريم السيد',
+                priority: 'عاجل',
+                status: 'قيد الإصلاح',
+                estimatedCost: 450,
+                finalCost: 450,
+                spareParts: '',
+                techReport: 'جاري فحص دائرة الباور الداخلية وتحديث السوفتوير.'
+            },
+            {
+                id: 'TKT-1002',
+                createdAt: '2026-12-24',
+                customerName: 'أحمد سامي',
+                customerPhone: '01198765432',
+                customerAddress: 'المهندسين - شارع جامعة الدول',
+                deviceType: 'كاميرا IP',
+                deviceBrand: 'Dahua',
+                deviceModel: 'IPC-HFW1230S',
+                deviceSerial: 'DH229100384',
+                warrantyStatus: 'خارج الضمان',
+                faultCategory: 'كاميرات لا تعمل',
+                faultDesc: 'الكاميرا لا تعمل ليلاً، لمبات الـ IR فاصلة والصورة غير واضحة.',
+                receiptNotes: 'الكاميرا مرفقة مع قاعدة التثبيت',
+                technician: 'م. محمد حسن',
+                priority: 'عادي',
+                status: 'جاهز للتسليم',
+                estimatedCost: 300,
+                finalCost: 320,
+                spareParts: 'بوردة IR ليد أصلي',
+                techReport: 'تم استبدال بوردة الرؤية الليلية وتجربة الكاميرا لمدة ساعتين.'
+            },
+            {
+                id: 'TKT-1003',
+                createdAt: '2026-12-24',
+                customerName: 'صيدلية الشفاء',
+                customerPhone: '01234567890',
+                customerAddress: 'المعادي - شارع النصر',
+                deviceType: 'هارديسك',
+                deviceBrand: 'أخرى',
+                deviceModel: 'WD Purple 4TB',
+                deviceSerial: 'WCC7K29104',
+                warrantyStatus: 'داخل الضمان',
+                faultCategory: 'أعطال هارديسك',
+                faultDesc: 'جهاز التسجيل يصدر صوت صفارة ولا يسجل على الهارد.',
+                receiptNotes: 'الهارديسك في حالة خارجية ممتازة',
+                technician: 'م. يوسف علي',
+                priority: 'طارئ',
+                status: 'بانتظار قطع غيار',
+                estimatedCost: 0,
+                finalCost: 0,
+                spareParts: 'طلب استبدال من الوكيل',
+                techReport: 'يوجد Bad Sectors شديدة، تم رفع طلب استبدال ضمان.'
+            },
+            {
+                id: 'TKT-1004',
+                createdAt: '2026-12-25',
+                customerName: 'محمد عبد الرحمن',
+                customerPhone: '01555667788',
+                customerAddress: 'التجمع الخامس',
+                deviceType: 'كاميرا Analog/HD',
+                deviceBrand: 'Hikvision',
+                deviceModel: 'DS-2CE16D0T-EXIPF',
+                deviceSerial: 'HK11029384',
+                warrantyStatus: 'خارج الضمان',
+                faultCategory: 'انقطاع كابلات/باور',
+                faultDesc: 'لا توجد صورة (No Signal) بعد انقطاع الكهرباء المفاجئ.',
+                receiptNotes: 'مرفق أدابتر 12V/2A',
+                technician: 'غير محدد',
+                priority: 'عادي',
+                status: 'جديد',
+                estimatedCost: 200,
+                finalCost: 0,
+                spareParts: '',
+                techReport: ''
+            },
+            {
+                id: 'TKT-1005',
+                createdAt: '2026-12-20',
+                customerName: 'مكتب الأفق للاستشارات',
+                customerPhone: '01099887766',
+                customerAddress: 'مصر الجديدة - روكسي',
+                deviceType: 'جهاز تسجيل DVR',
+                deviceBrand: 'Uniview',
+                deviceModel: 'XVR301-08G3',
+                deviceSerial: 'UNV5540219',
+                warrantyStatus: 'خارج الضمان',
+                faultCategory: 'برمجة وشبكة',
+                faultDesc: 'مشكلة في ربط الجهاز بالموبايل (Offline) وطلب إعادة برمجة.',
+                receiptNotes: 'مرفق أدابتر أصلي وماوس',
+                technician: 'م. كريم السيد',
+                priority: 'عادي',
+                status: 'تم التسليم',
+                estimatedCost: 250,
+                finalCost: 250,
+                spareParts: 'لا يوجد',
+                techReport: 'تم تحديث الـ Firmware وضبط إعدادات الـ P2P والشبكة بنجاح.'
+            }
+        ];
+
+        // --- App State ---
+        let tickets = [];
+        let currentEditingTicketId = null;
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTickets();
+            updateDateDisplay();
+            renderDashboard();
+            renderTicketsList();
+        });
+
+        function updateDateDisplay() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDateDisplay').textContent = now.toLocaleDateString('ar-EG', options);
+        }
+
+        function loadTickets() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    tickets = JSON.parse(saved);
+                } catch (e) {
+                    tickets = [...INITIAL_TICKETS];
+                }
+            } else {
+                tickets = [...INITIAL_TICKETS];
+                saveTicketsToStorage();
+            }
+        }
+
+        function saveTicketsToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+        }
+
+        // --- Navigation ---
+        function switchTab(tab) {
+            const dashView = document.getElementById('view-dashboard');
+            const tickView = document.getElementById('view-tickets');
+
+            const navDash = document.getElementById('nav-dashboard');
+            const navTick = document.getElementById('nav-tickets');
+            const mobDash = document.getElementById('mob-nav-dashboard');
+            const mobTick = document.getElementById('mob-nav-tickets');
+
+            if (tab === 'dashboard') {
+                dashView.classList.remove('hidden');
+                tickView.classList.add('hidden');
+                
+                navDash.className = 'tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all bg-blue-600 text-white';
+                navTick.className = 'tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700';
+                mobDash.className = 'flex-1 py-1.5 rounded-lg text-sm font-medium bg-blue-600 text-white text-center';
+                mobTick.className = 'flex-1 py-1.5 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 text-center';
+                renderDashboard();
+            } else {
+                dashView.classList.add('hidden');
+                tickView.classList.remove('hidden');
+
+                navTick.className = 'tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all bg-blue-600 text-white';
+                navDash.className = 'tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-slate-700';
+                mobTick.className = 'flex-1 py-1.5 rounded-lg text-sm font-medium bg-blue-600 text-white text-center';
+                mobDash.className = 'flex-1 py-1.5 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 text-center';
+                renderTicketsList();
+            }
+        }
+
+        function filterFromDashboard(status) {
+            document.getElementById('statusFilter').value = status;
+            document.getElementById('priorityFilter').value = 'الكل';
+            document.getElementById('searchInput').value = '';
+            switchTab('tickets');
+        }
+
+        // --- Styling Helpers ---
+        function getStatusBadge(status) {
+            const styles = {
+                'جديد': 'bg-sky-100 text-sky-800 border-sky-200',
+                'قيد الإصلاح': 'bg-amber-100 text-amber-800 border-amber-200',
+                'بانتظار قطع غيار': 'bg-purple-100 text-purple-800 border-purple-200',
+                'جاهز للتسليم': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                'تم التسليم': 'bg-indigo-100 text-indigo-800 border-indigo-200'
+            };
+            const cls = styles[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${cls}">${status}</span>`;
+        }
+
+        function getPriorityBadge(priority) {
+            const styles = {
+                'عادي': 'bg-slate-100 text-slate-700',
+                'عاجل': 'bg-orange-100 text-orange-700',
+                'طارئ': 'bg-red-100 text-red-700'
+            };
+            const icons = {
+                'عادي': 'fa-minus',
+                'عاجل': 'fa-bolt',
+                'طارئ': 'fa-fire'
+            };
+            return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold ${styles[priority] || styles['عادي']}">
+                <i class="fa-solid ${icons[priority] || 'fa-minus'} text-[10px]"></i> ${priority}
+            </span>`;
+        }
+
+        // --- Render Dashboard ---
+        function renderDashboard() {
+            const total = tickets.length;
+            const newCount = tickets.filter(t => t.status === 'جديد').length;
+            const repairCount = tickets.filter(t => t.status === 'قيد الإصلاح' || t.status === 'بانتظار قطع غيار').length;
+            const readyCount = tickets.filter(t => t.status === 'جاهز للتسليم').length;
+            const deliveredCount = tickets.filter(t => t.status === 'تم التسليم').length;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-new').textContent = newCount;
+            document.getElementById('stat-repair').textContent = repairCount;
+            document.getElementById('stat-ready').textContent = readyCount;
+            document.getElementById('stat-delivered').textContent = deliveredCount;
+
+            // Common Faults Chart
+            const categories = ['كاميرات لا تعمل', 'مشاكل DVR/NVR', 'أعطال هارديسك', 'انقطاع كابلات/باور', 'برمجة وشبكة'];
+            const colors = ['bg-blue-600', 'bg-sky-500', 'bg-amber-500', 'bg-emerald-500', 'bg-indigo-500'];
+            
+            const chartHTML = categories.map((cat, idx) => {
+                const count = tickets.filter(t => t.faultCategory === cat).length;
+                const percent = total > 0 ? Math.round((count / total) * 100) : 0;
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1.5">
+                            <span class="text-slate-700">${cat}</span>
+                            <span class="text-slate-500">${count} (${percent}%)</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                            <div class="${colors[idx]} h-2.5 rounded-full transition-all duration-500" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('faultsChartContainer').innerHTML = chartHTML;
+
+            // Recent Tickets (Top 5)
+            const recent = [...tickets].slice(0, 5);
+            const recentHTML = recent.map(t => `
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-3 font-mono text-xs font-bold text-blue-700">${t.id}</td>
+                    <td class="py-3 font-medium text-slate-900">${t.customerName}</td>
+                    <td class="py-3 text-xs text-slate-600">${t.deviceType} (${t.deviceBrand})</td>
+                    <td class="py-3">${getStatusBadge(t.status)}</td>
+                    <td class="py-3">
+                        <button onclick="openTicketDetails('${t.id}')" class="text-xs font-semibold text-blue-600 hover:bg-blue-50 px-2.5 py-1 rounded-lg transition-colors">
+                            التفاصيل
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            document.getElementById('recentTicketsTableBody').innerHTML = recentHTML || `<tr><td colspan="5" class="py-6 text-center text-slate-400">لا توجد تذاكر حالياً</td></tr>`;
+        }
+
+        // --- Render Tickets List ---
+        function renderTicketsList() {
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const priorityFilter = document.getElementById('priorityFilter').value;
+
+            const filtered = tickets.filter(t => {
+                const matchesQuery = !query || 
+                    t.id.toLowerCase().includes(query) ||
+                    t.customerName.toLowerCase().includes(query) ||
+                    t.customerPhone.toLowerCase().includes(query) ||
+                    t.deviceModel.toLowerCase().includes(query) ||
+                    (t.deviceSerial && t.deviceSerial.toLowerCase().includes(query));
+                
+                const matchesStatus = statusFilter === 'الكل' || t.status === statusFilter;
+                const matchesPriority = priorityFilter === 'الكل' || t.priority === priorityFilter;
+
+                return matchesQuery && matchesStatus && matchesPriority;
+            });
+
+            document.getElementById('filteredCount').textContent = filtered.length;
+            const tbody = document.getElementById('ticketsTableBody');
+            const emptyState = document.getElementById('emptyTicketsState');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(t => `
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td class="px-4 py-3.5 font-mono text-xs font-bold text-blue-700 whitespace-nowrap">${t.id}</td>
+                    <td class="px-4 py-3.5">
+                        <div class="font-bold text-slate-900 text-sm">${t.customerName}</div>
+                        <div class="text-xs text-slate-500 mt-0.5" dir="ltr" style="text-align:right;">${t.customerPhone}</div>
+                    </td>
+                    <td class="px-4 py-3.5">
+                        <div class="font-semibold text-slate-800 text-xs">${t.deviceType}</div>
+                        <div class="text-[11px] text-slate-500">${t.deviceBrand} - ${t.deviceModel}</div>
+                    </td>
+                    <td class="px-4 py-3.5 text-xs text-slate-700">${t.faultCategory}</td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">${getPriorityBadge(t.priority)}</td>
+                    <td class="px-4 py-3.5 whitespace-nowrap">${getStatusBadge(t.status)}</td>
+                    <td class="px-4 py-3.5 font-bold text-slate-800 text-xs whitespace-nowrap">${t.finalCost || t.estimatedCost || 0} ج.م</td>
+                    <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                        <button onclick="openTicketDetails('${t.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white rounded-lg text-xs font-bold transition-all">
+                            <i class="fa-solid fa-eye"></i> عرض / تعديل
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('statusFilter').value = 'الكل';
+            document.getElementById('priorityFilter').value = 'الكل';
+            renderTicketsList();
+        }
+
+        // --- Modal Controls ---
+        function openNewTicketModal() {
+            document.getElementById('newTicketForm').reset();
+            const modal = document.getElementById('newTicketModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // --- Create Ticket ---
+        function handleCreateTicket(e) {
+            e.preventDefault();
+            
+            const nextNum = 1001 + tickets.length + Math.floor(Math.random() * 10);
+            const newId = 'TKT-' + nextNum;
+            const today = new Date().toISOString().split('T')[0];
+
+            const newTicket = {
+                id: newId,
+                createdAt: today,
+                customerName: document.getElementById('custName').value.trim(),
+                customerPhone: document.getElementById('custPhone').value.trim(),
+                customerAddress: document.getElementById('custAddress').value.trim() || 'غير محدد',
+                deviceType: document.getElementById('devType').value,
+                deviceBrand: document.getElementById('devBrand').value,
+                deviceModel: document.getElementById('devModel').value.trim(),
+                deviceSerial: document.getElementById('devSerial').value.trim() || 'غير متوفر',
+                warrantyStatus: document.getElementById('warrantyStatus').value,
+                faultCategory: document.getElementById('faultCategory').value,
+                faultDesc: document.getElementById('faultDesc').value.trim(),
+                receiptNotes: document.getElementById('receiptNotes').value.trim() || 'لا توجد ملحوظات',
+                technician: document.getElementById('assignedTech').value,
+                priority: document.getElementById('ticketPriority').value,
+                status: 'جديد',
+                estimatedCost: Number(document.getElementById('estimatedCost').value) || 0,
+                finalCost: Number(document.getElementById('estimatedCost').value) || 0,
+                spareParts: '',
+                techReport: ''
+            };
+
+            tickets.unshift(newTicket);
+            saveTicketsToStorage();
+            closeModal('newTicketModal');
+            renderDashboard();
+            renderTicketsList();
+            showToast(`تم إنشاء التذكرة ${newId} بنجاح`);
+        }
+
+        // --- Ticket Details & Workflow ---
+        function openTicketDetails(ticketId) {
+            const ticket = tickets.find(t => t.id === ticketId);
+            if (!ticket) return;
+
+            currentEditingTicketId = ticketId;
+
+            document.getElementById('detailTicketId').textContent = ticket.id;
+            document.getElementById('detCustName').textContent = ticket.customerName;
+            document.getElementById('detCustPhone').textContent = ticket.customerPhone;
+            document.getElementById('detCustAddress').textContent = ticket.customerAddress;
+            document.getElementById('detDevType').textContent = ticket.deviceType;
+            document.getElementById('detDevBrand').textContent = ticket.deviceBrand;
+            document.getElementById('detDevModel').textContent = ticket.deviceModel;
+            document.getElementById('detDevSerial').textContent = ticket.deviceSerial;
+            document.getElementById('detFaultCategory').textContent = ticket.faultCategory;
+            document.getElementById('detCreatedAt').textContent = `تاريخ الاستلام: ${ticket.createdAt}`;
+            document.getElementById('detFaultDesc').textContent = ticket.faultDesc;
+            document.getElementById('detReceiptNotes').textContent = ticket.receiptNotes;
+
+            const wBadge = document.getElementById('detWarrantyBadge');
+            wBadge.textContent = ticket.warrantyStatus;
+            wBadge.className = ticket.warrantyStatus === 'داخل الضمان' 
+                ? 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800'
+                : 'px-2 py-0.5 rounded text-[11px] font-bold bg-slate-200 text-slate-700';
+
+            const pBadge = document.getElementById('detPriorityBadge');
+            pBadge.textContent = `أولوية: ${ticket.priority}`;
+            pBadge.className = ticket.priority === 'طارئ' ? 'px-2 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-700' :
+                               ticket.priority === 'عاجل' ? 'px-2 py-0.5 rounded text-[11px] font-bold bg-orange-100 text-orange-700' :
+                               'px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600';
+
+            document.getElementById('detTechSelect').value = ticket.technician;
+            document.getElementById('detFinalCost').value = ticket.finalCost || ticket.estimatedCost || 0;
+            document.getElementById('detSpareParts').value = ticket.spareParts || '';
+            document.getElementById('detTechReport').value = ticket.techReport || '';
+
+            renderWorkflowButtons(ticket.status);
+
+            const modal = document.getElementById('ticketDetailsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function renderWorkflowButtons(activeStatus) {
+            const container = document.getElementById('statusWorkflowButtons');
+            container.innerHTML = WORKFLOW_STATUSES.map(status => {
+                const isActive = status === activeStatus;
+                const cls = isActive 
+                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+                return `<button type="button" onclick="changeTicketStatus('${status}')" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${cls}">${status}</button>`;
+            }).join('');
+        }
+
+        function changeTicketStatus(newStatus) {
+            const ticket = tickets.find(t => t.id === currentEditingTicketId);
+            if (!ticket) return;
+            ticket.status = newStatus;
+            saveTicketsToStorage();
+            renderWorkflowButtons(newStatus);
+            renderDashboard();
+            renderTicketsList();
+            showToast(`تم تغيير الحالة إلى: ${newStatus}`);
+        }
+
+        function saveTicketDetails() {
+            const ticket = tickets.find(t => t.id === currentEditingTicketId);
+            if (!ticket) return;
+
+            ticket.technician = document.getElementById('detTechSelect').value;
+            ticket.finalCost = Number(document.getElementById('detFinalCost').value) || 0;
+            ticket.spareParts = document.getElementById('detSpareParts').value.trim();
+            ticket.techReport = document.getElementById('detTechReport').value.trim();
+
+            saveTicketsToStorage();
+            renderDashboard();
+            renderTicketsList();
+            closeModal('ticketDetailsModal');
+            showToast('تم حفظ التقرير الفني وتحديث التذكرة');
+        }
+
+        function deleteCurrentTicket() {
+            if (!currentEditingTicketId) return;
+            tickets = tickets.filter(t => t.id !== currentEditingTicketId);
+            saveTicketsToStorage();
+            renderDashboard();
+            renderTicketsList();
+            closeModal('ticketDetailsModal');
+            showToast('تم حذف التذكرة');
+        }
+
+        // --- Print Receipt ---
+        function printTicketReceipt() {
+            const ticket = tickets.find(t => t.id === currentEditingTicketId);
+            if (!ticket) return;
+
+            document.getElementById('prtTicketId').textContent = ticket.id;
+            document.getElementById('prtDate').textContent = ticket.createdAt;
+            document.getElementById('prtCustName').textContent = ticket.customerName;
+            document.getElementById('prtCustPhone').textContent = ticket.customerPhone;
+            document.getElementById('prtCustAddress').textContent = ticket.customerAddress;
+            document.getElementById('prtDevice').textContent = `${ticket.deviceType} (${ticket.deviceBrand})`;
+            document.getElementById('prtModel').textContent = ticket.deviceModel;
+            document.getElementById('prtSerial').textContent = ticket.deviceSerial;
+            document.getElementById('prtWarranty').textContent = ticket.warrantyStatus;
+            document.getElementById('prtFault').textContent = `${ticket.faultCategory} - ${ticket.faultDesc}`;
+            document.getElementById('prtNotes').textContent = ticket.receiptNotes;
+            document.getElementById('prtCost').textContent = ticket.finalCost || ticket.estimatedCost || 0;
+
+            window.print();
+        }
+
+        // --- Toast Notification ---
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
